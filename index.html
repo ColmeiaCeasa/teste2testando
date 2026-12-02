@@ -181,7 +181,7 @@
     .modal-content { background: white; margin: 12% auto; padding: 20px; border-radius: 12px; width: 85%; max-width: 400px; max-height: 85vh; overflow-y: auto; }
     .revisao-texto { white-space: pre-wrap; background: #f4f4f4; padding: 12px; border-radius: 6px; font-size: 13px; margin: 15px 0; border: 1px solid #ddd; }
     .modal-btns { display: flex; gap: 10px; margin-top: 12px; }
-    .btn-confirmar { flex: 2; background: #25D366; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .btn-confirmar { flex: 2; background: #25D366; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; text-align: center; text-decoration: none; }
     .btn-corrigir { flex: 1; background: #666; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
 
     .campo-modal { margin-bottom: 10px; }
@@ -272,14 +272,14 @@
     <div id="corpoRevisao" class="revisao-texto"></div>
 
     <div class="modal-btns">
-      <button class="btn-corrigir" onclick="fecharRevisao()">Alterar</button>
-      <button class="btn-confirmar" id="btnConfirmarEnvio" onclick="confirmarEEnviar()">Salvar e Enviar WhatsApp</button>
+      <button type="button" class="btn-corrigir" onclick="fecharRevisao()">Alterar</button>
+      <a id="linkWhatsAppEnvio" href="#" target="_blank" rel="noopener noreferrer" class="btn-confirmar" onclick="confirmarEEnviar(event)">Salvar e Enviar WhatsApp</a>
     </div>
   </div>
 </div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbws0ZQpjhv90YHCRQuvRA8fMBT0-Wy-q179320ybggh1jfhNHCM7kp2U3MF-4OaxHMK/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx7hLbHeC808l49PiITSLKM5iSA1DcIJhI-xTzlUFQ_Nxc5GhPwBrkN8YReMiyF_x_w/exec";
 
   let dadosProdutos = [];
   let listaClientes = [];
@@ -421,16 +421,15 @@
     btn.innerText = "Salvando...";
 
     try {
-      const params = new URLSearchParams({
-        acao: "cadastrarCliente",
-        nome: nome,
-        telefone: telefone,
-        cidade: cidade
-      });
-
       const resp = await fetch(SCRIPT_URL, {
         method: "POST",
-        body: params
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          acao: "cadastrarCliente",
+          nome: nome,
+          telefone: telefone,
+          cidade: cidade
+        })
       });
 
       const resultado = await resp.json();
@@ -667,6 +666,7 @@
 
     mensagemFinal = msg;
     document.getElementById('corpoRevisao').innerText = msg;
+    document.getElementById('linkWhatsAppEnvio').href = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
     document.getElementById('modalRevisao').style.display = 'block';
   }
 
@@ -701,47 +701,24 @@
     document.querySelector('.scrollable-content').scrollTop = 0;
   }
 
-  async function confirmarEEnviar() {
-    const btn = document.getElementById('btnConfirmarEnvio');
-    const textoOriginal = btn.innerText;
-    btn.disabled = true;
-    btn.innerText = "Salvando venda...";
-
+  function confirmarEEnviar() {
     if (pedidoAtualPayload) {
-      try {
-        const params = new URLSearchParams({
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
           acao: "salvarVenda",
-          dataHora: pedidoAtualPayload.dataHora,
-          cliente: pedidoAtualPayload.cliente,
-          vendedor: pedidoAtualPayload.vendedor,
-          itensJson: pedidoAtualPayload.itensJson,
-          resumoTexto: pedidoAtualPayload.resumoTexto,
-          totalPedido: String(pedidoAtualPayload.totalPedido),
-          observacoes: pedidoAtualPayload.observacoes
-        });
-
-        await fetch(SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          body: params
-        });
-
-        await new Promise(resolve => setTimeout(resolve, 700));
-      } catch (e) {
-        console.error("Falha ao gravar venda na planilha:", e);
-      }
+          ...pedidoAtualPayload
+        }),
+        keepalive: true
+      }).catch(err => console.error("Erro ao gravar venda:", err));
     }
 
-    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(mensagemFinal)}`;
-    window.open(url, '_blank');
     fecharRevisao();
-    btn.disabled = false;
-    btn.innerText = textoOriginal;
-    
     setTimeout(() => {
       limparFormulario();
-      window.scrollTo(0, 0); 
-    }, 800); 
+      window.scrollTo(0, 0);
+    }, 300);
   }
 
   carregarDados();
