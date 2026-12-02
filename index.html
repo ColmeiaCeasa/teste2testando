@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pedido Digital ESKINÃO</title>
+  
+  <meta name="theme-color" content="#075E54">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/76VXSY7k/unnamed.png">
+  <link rel="apple-touch-icon" href="https://i.postimg.cc/76VXSY7k/unnamed.png">
+
+  <style>
+    html, body { 
+      margin: 0; padding: 0;
+      height: 100%; overflow: hidden;
+      font-family: 'Segoe UI', sans-serif; 
+      background: #f0f2f5; color: #333;
+    }
+    
+    .header-fixed { 
+      position: fixed; top: 0; width: 100%;
+      background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
+      z-index: 100; padding: 10px 0 10px 0; 
+    }
+    .container { max-width: 500px; margin: auto; padding: 0 15px; }
+    
+    .logo-container { text-align: center; margin-bottom: 5px; position: relative; }
+    .logo-container img { max-height: 65px; width: auto; }
+
+    .link-relatorios {
+      position: absolute; right: 0; top: 5px;
+      background: #eef6ff; color: #0b57d0; border: 1px solid #b6d4fe;
+      text-decoration: none; padding: 5px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: bold;
+    }
+
+    h1 { 
+      color: #075E54; font-size: 18px; text-align: center; 
+      margin: 2px 0 8px 0; font-weight: bold; 
+    }
+
+    .header-info { background: #f9f9f9; padding: 8px; border-radius: 8px; border: 1px solid #eee; font-size: 13px; }
+    
+    .top-meta-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+
+    .data-box {
+      display: flex; align-items: center; gap: 4px; width: 48%;
+    }
+
+    input[type="datetime-local"] {
+      width: 100%; padding: 4px 6px; border-radius: 6px; border: 1px solid #ccc;
+      font-size: 12px; font-family: 'Segoe UI', sans-serif; background: white; color: #333;
+      box-sizing: border-box;
+    }
+
+    select, textarea, input[type="text"] { 
+      width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box; 
+    }
+
+    .cliente-row {
+      display: flex; gap: 6px; margin-top: 6px; align-items: center;
+    }
+
+    .btn-novo-cliente {
+      background: #075E54; color: white; border: none; border-radius: 6px;
+      padding: 8px 10px; font-size: 12px; font-weight: bold; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-novo-cliente:active { opacity: 0.85; }
+    
+    .search-container { position: relative; margin-top: 6px; }
+    .search-input { 
+      width: 100%; padding: 9px 35px 9px 10px; border-radius: 6px; 
+      border: 1px solid #25D366; font-size: 15px; box-sizing: border-box;
+    }
+    .btn-clear-search {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: #ccc; color: white; border: none; border-radius: 50%;
+      width: 22px; height: 22px; font-size: 12px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .scrollable-content { 
+      position: absolute;
+      top: 265px; 
+      bottom: 175px; 
+      left: 0; right: 0;
+      overflow-y: auto; 
+      padding: 10px 0;
+    }
+
+    .item-row { 
+      background: white; border-radius: 8px; margin-bottom: 8px; padding: 10px 12px; 
+      display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: background 0.2s;
+    }
+
+    .item-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+
+    .item-header-right {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+
+    .btn-add-linha {
+      background: #eef6ff; color: #0b57d0; border: 1px solid #b6d4fe;
+      border-radius: 5px; padding: 3px 7px; font-size: 11px; font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-add-linha:active { background: #d0e4ff; }
+
+    .btn-del-linha {
+      background: #ffebee; color: #c62828; border: 1px solid #ffcdd2;
+      border-radius: 5px; padding: 4px 7px; font-size: 12px; font-weight: bold;
+      cursor: pointer; align-self: flex-end; margin-bottom: 2px;
+    }
+
+    .item-subtotal {
+      font-size: 13px; font-weight: bold; color: #075E54; background: #e8f5e9;
+      padding: 2px 6px; border-radius: 4px; display: none;
+    }
+
+    .item-preenchido { background: #e8f5e9 !important; border: 1px solid #25D366; }
+    .item-preenchido .item-subtotal { display: inline-block; background: #25D366; color: white; }
+
+    .linhas-container {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .linha-venda {
+      display: flex; gap: 6px; align-items: flex-end;
+      padding-top: 4px; border-top: 1px dashed #eee;
+    }
+    .linha-venda:first-child {
+      border-top: none; padding-top: 0;
+    }
+
+    .inputs-group { display: flex; gap: 6px; justify-content: space-between; flex: 1; }
+    .input-box { display: flex; flex-direction: column; align-items: center; flex: 1; }
+    .input-box label { font-size: 10px; color: #666; text-transform: uppercase; font-weight: bold; margin-bottom: 2px; }
+    
+    .input-box input[type="number"], .input-box select { 
+      width: 100%; padding: 7px 4px; border: 1px solid #ddd; border-radius: 5px; 
+      text-align: center; font-size: 15px; background: white; box-sizing: border-box;
+    }
+
+    .footer-fixed { 
+      position: fixed; bottom: 0; width: 100%;
+      background: white; border-top: 1px solid #ddd;
+      padding: 8px 0 12px 0; z-index: 100; box-shadow: 0 -2px 5px rgba(0,0,0,0.05);
+    }
+    
+    .total-bar {
+      width: 90%; max-width: 470px; margin: 0 auto 8px auto;
+      display: flex; justify-content: space-between; align-items: center;
+      background: #f0fdf4; border: 1px solid #25D366; padding: 8px 12px;
+      border-radius: 6px; box-sizing: border-box;
+    }
+    .total-bar span { font-size: 14px; font-weight: bold; color: #075E54; }
+    .total-bar strong { font-size: 18px; color: #075E54; }
+
+    .obs-container {
+      width: 90%; max-width: 470px; margin: 0 auto 8px auto;
+    }
+    .obs-container textarea {
+      font-size: 13px; padding: 6px 8px; resize: none;
+    }
+
+    .btn-enviar { 
+      width: 90%; max-width: 470px; display: block; margin: auto; 
+      padding: 14px; background: #25D366; color: white; 
+      border: none; border-radius: 8px; font-size: 17px; font-weight: bold; cursor: pointer;
+    }
+
+    .modal { display: none; position: fixed; z-index: 200; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); }
+    .modal-content { background: white; margin: 12% auto; padding: 20px; border-radius: 12px; width: 85%; max-width: 400px; max-height: 85vh; overflow-y: auto; }
+    .revisao-texto { white-space: pre-wrap; background: #f4f4f4; padding: 12px; border-radius: 6px; font-size: 13px; margin: 15px 0; border: 1px solid #ddd; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 12px; }
+    .btn-confirmar { flex: 2; background: #25D366; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .btn-corrigir { flex: 1; background: #666; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+    .campo-modal { margin-bottom: 10px; }
+    .campo-modal label { display: block; font-size: 12px; font-weight: bold; color: #555; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="header-fixed">
+  <div class="container">
+    <div class="logo-container">
+      <img src="https://i.postimg.cc/76VXSY7k/unnamed.png" alt="Logo Eskinão">
+      <a href="vendas.html" class="link-relatorios">📊 Consultar Vendas</a>
+    </div>
+
+    <h1>Pedido de Venda ESKINÃO</h1>
+
+    <div class="header-info">
+      <div class="top-meta-row">
+        <div class="data-box">
+          <span><b>📅</b></span>
+          <input type="datetime-local" id="dataHoraPedido">
+        </div>
+        <select id="selectVendedor" style="width: 52%; padding: 5px; font-size: 13px;">
+          <option value="">👤 Vendedor...</option>
+        </select>
+      </div>
+
+      <div class="cliente-row">
+        <select id="selectCliente" style="flex: 1; padding: 6px 8px; font-size: 14px;">
+          <option value="">🏪 Selecione o Cliente...</option>
+        </select>
+        <button type="button" class="btn-novo-cliente" onclick="abrirModalCliente()">+ Cliente</button>
+      </div>
+      
+      <div class="search-container">
+        <input type="text" id="inputBusca" class="search-input" placeholder="🔍 Buscar produto ou código..." enterkeyhint="search" oninput="filtrarProdutos()">
+        <button class="btn-clear-search" onclick="limparBusca()">✕</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="scrollable-content">
+  <div class="container">
+    <div id="listaProdutos"><p style="text-align:center;">Buscando produtos...</p></div>
+  </div>
+</div>
+
+<div class="footer-fixed">
+  <div class="total-bar">
+    <span>💰 TOTAL DO PEDIDO:</span>
+    <strong id="valorTotalGeral">R$ 0,00</strong>
+  </div>
+  <div class="obs-container">
+    <textarea id="obsGeral" rows="1" placeholder="📝 Observações / Forma de pagamento..."></textarea>
+  </div>
+  <button class="btn-enviar" onclick="abrirRevisao()">📋 Revisar Pedido e Enviar</button>
+</div>
+
+<!-- Modal Cadastro de Cliente -->
+<div id="modalCliente" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-top:0; color:#075E54;">Cadastrar Novo Cliente</h3>
+    <div class="campo-modal">
+      <label>Nome / Razão Social *</label>
+      <input type="text" id="novoClienteNome" placeholder="Ex: Mercado Central" enterkeyhint="next">
+    </div>
+    <div class="campo-modal">
+      <label>Telefone / WhatsApp</label>
+      <input type="text" id="novoClienteTelefone" placeholder="Ex: (16) 99999-9999" enterkeyhint="next">
+    </div>
+    <div class="campo-modal">
+      <label>Cidade / Endereço</label>
+      <input type="text" id="novoClienteCidade" placeholder="Ex: Ribeirão Preto - SP" enterkeyhint="done">
+    </div>
+    <div class="modal-btns">
+      <button type="button" class="btn-corrigir" onclick="fecharModalCliente()">Cancelar</button>
+      <button type="button" class="btn-confirmar" id="btnSalvarCliente" onclick="salvarClientePlanilha()">Salvar na Planilha</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Revisão -->
+<div id="modalRevisao" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-top:0">Revisar Pedido</h3>
+    <div id="corpoRevisao" class="revisao-texto"></div>
+
+    <div class="modal-btns">
+      <button class="btn-corrigir" onclick="fecharRevisao()">Alterar</button>
+      <button class="btn-confirmar" id="btnConfirmarEnvio" onclick="confirmarEEnviar()">Salvar e Enviar WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOuVhxkqOVivRFtBKlZcvxq6kqsmHzfMOYvcbIGZJRUDOCuG5G-MT8soIXpyQqWWVU/exec";
+
+  let dadosProdutos = [];
+  let listaClientes = [];
+  let mensagemFinal = "";
+  let pedidoAtualPayload = null;
+  let contadorLinhas = 0;
+
+  function formatarMoeda(valor) {
+    return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function definirDataHoraAtual() {
+    const agora = new Date();
+    const offset = agora.getTimezoneOffset() * 60000;
+    const localISO = new Date(agora - offset).toISOString().slice(0, 16);
+    document.getElementById('dataHoraPedido').value = localISO;
+  }
+
+  function obterDataHoraFormatada() {
+    const valorInput = document.getElementById('dataHoraPedido').value;
+    if (!valorInput) {
+      const agora = new Date();
+      return agora.toLocaleDateString('pt-BR') + " " + agora.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+    }
+    const [dataParte, horaParte] = valorInput.split('T');
+    const [ano, mes, dia] = dataParte.split('-');
+    return `${dia}/${mes}/${ano} ${horaParte}`;
+  }
+
+  definirDataHoraAtual();
+
+  function focarElemento(el) {
+    if (!el) return;
+    el.focus();
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function obterCamposNavegaveis() {
+    const lista = document.getElementById('listaProdutos');
+    if (!lista) return [];
+    const rows = Array.from(lista.querySelectorAll('.item-row')).filter(r => r.style.display !== 'none');
+    const campos = [];
+    rows.forEach(row => {
+      row.querySelectorAll('.linha-venda').forEach(linha => {
+        const qtd = linha.querySelector('.input-qtd');
+        const unid = linha.querySelector('.select-unid');
+        const val = linha.querySelector('.input-val');
+        if (qtd) campos.push(qtd);
+        if (unid) campos.push(unid);
+        if (val) campos.push(val);
+      });
+    });
+    return campos;
+  }
+
+  function configurarNavegacaoEnter() {
+    const inputBusca = document.getElementById('inputBusca');
+    inputBusca.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const campos = obterCamposNavegaveis();
+        if (campos.length > 0) focarElemento(campos[0]);
+      }
+    });
+
+    const nomeCli = document.getElementById('novoClienteNome');
+    const telCli = document.getElementById('novoClienteTelefone');
+    const cidCli = document.getElementById('novoClienteCidade');
+
+    nomeCli.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); telCli.focus(); }
+    });
+    telCli.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); cidCli.focus(); }
+    });
+    cidCli.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); salvarClientePlanilha(); }
+    });
+
+    const listaProdutos = document.getElementById('listaProdutos');
+    listaProdutos.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const alvo = e.target;
+      if (!alvo.matches('.input-qtd, .select-unid, .input-val')) return;
+
+      e.preventDefault();
+      const campos = obterCamposNavegaveis();
+      const idxAtual = campos.indexOf(alvo);
+      if (idxAtual !== -1 && idxAtual + 1 < campos.length) {
+        focarElemento(campos[idxAtual + 1]);
+      } else {
+        alvo.blur();
+      }
+    });
+  }
+
+  configurarNavegacaoEnter();
+
+  function preencherSelectClientes(clientes, clienteSelecionado = "") {
+    const select = document.getElementById('selectCliente');
+    select.innerHTML = '<option value="">🏪 Selecione o Cliente...</option>';
+    listaClientes = Array.isArray(clientes) ? clientes : [];
+
+    listaClientes.forEach(cli => {
+      const nome = typeof cli === 'string' ? cli : (cli.nome || '');
+      if (!nome) return;
+      const opt = document.createElement('option');
+      opt.value = nome;
+      opt.text = nome;
+      if (clienteSelecionado && nome === clienteSelecionado) {
+        opt.selected = true;
+      }
+      select.appendChild(opt);
+    });
+  }
+
+  function abrirModalCliente() {
+    document.getElementById('novoClienteNome').value = "";
+    document.getElementById('novoClienteTelefone').value = "";
+    document.getElementById('novoClienteCidade').value = "";
+    document.getElementById('modalCliente').style.display = 'block';
+    document.getElementById('novoClienteNome').focus();
+  }
+
+  function fecharModalCliente() {
+    document.getElementById('modalCliente').style.display = 'none';
+  }
+
+  async function salvarClientePlanilha() {
+    const nome = document.getElementById('novoClienteNome').value.trim();
+    const telefone = document.getElementById('novoClienteTelefone').value.trim();
+    const cidade = document.getElementById('novoClienteCidade').value.trim();
+
+    if (!nome) return alert("Digite o nome do cliente!");
+
+    const btn = document.getElementById('btnSalvarCliente');
+    const textoOriginal = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = "Salvando...";
+
+    try {
+      const params = new URLSearchParams({
+        acao: "cadastrarCliente",
+        nome: nome,
+        telefone: telefone,
+        cidade: cidade
+      });
+
+      const resp = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: params
+      });
+
+      const resultado = await resp.json();
+
+      if (resultado && resultado.sucesso) {
+        if (Array.isArray(resultado.clientes)) {
+          preencherSelectClientes(resultado.clientes, nome);
+        } else {
+          listaClientes.push(nome);
+          preencherSelectClientes(listaClientes, nome);
+        }
+        fecharModalCliente();
+        alert("Cliente salvo na planilha com sucesso!");
+      } else {
+        alert(resultado?.mensagem || "Não foi possível salvar o cliente na planilha.");
+      }
+    } catch (e) {
+      alert("Erro ao conectar com a planilha ao salvar o cliente.");
+    } finally {
+      btn.disabled = false;
+      btn.innerText = textoOriginal;
+    }
+  }
+
+  function criarHtmlLinha(prodIndex, precoInicial = "", permiteRemover = false) {
+    const linhaId = ++contadorLinhas;
+    return `
+      <div class="linha-venda" id="linha-${linhaId}" data-linha-id="${linhaId}">
+        <div class="inputs-group">
+          <div class="input-box">
+            <label>Qtd</label>
+            <input type="number" step="any" enterkeyhint="next" class="input-qtd" oninput="calcularTotais(${prodIndex})" placeholder="0">
+          </div>
+          <div class="input-box">
+            <label>Unidade</label>
+            <select class="select-unid" onchange="calcularTotais(${prodIndex})">
+              <option value="KG">KG</option>
+              <option value="CX">CX</option>
+              <option value="UN">UN</option>
+              <option value="MÇ">MÇ</option>
+              <option value="SC">SC</option>
+              <option value="CTL">CTL</option>
+              <option value="BDJ">BDJ</option>
+              <option value="PC">PCT</option>
+            </select>
+          </div>
+          <div class="input-box">
+            <label>Valor (R$)</label>
+            <input type="number" step="0.01" enterkeyhint="next" class="input-val" value="${precoInicial}" oninput="calcularTotais(${prodIndex})" placeholder="0,00">
+          </div>
+        </div>
+        ${permiteRemover ? `<button type="button" class="btn-del-linha" onclick="removerLinha(${linhaId}, ${prodIndex})" title="Remover linha">✕</button>` : ''}
+      </div>
+    `;
+  }
+
+  function adicionarLinhaProduto(prodIndex) {
+    const container = document.getElementById(`linhas-${prodIndex}`);
+    const precoInicial = dadosProdutos[prodIndex]?.preco ? dadosProdutos[prodIndex].preco : "";
+    container.insertAdjacentHTML('beforeend', criarHtmlLinha(prodIndex, precoInicial, true));
+  }
+
+  function removerLinha(linhaId, prodIndex) {
+    const linha = document.getElementById(`linha-${linhaId}`);
+    if (linha) {
+      linha.remove();
+      calcularTotais(prodIndex);
+    }
+  }
+
+  function calcularTotais(index) {
+    const row = document.getElementById(`row-${index}`);
+    const subSpan = document.getElementById(`sub-${index}`);
+    const linhas = row.querySelectorAll('.linha-venda');
+
+    let subtotalProduto = 0;
+    let temQuantidade = false;
+
+    linhas.forEach(linha => {
+      const qtd = parseFloat(linha.querySelector('.input-qtd').value) || 0;
+      const val = parseFloat(linha.querySelector('.input-val').value) || 0;
+      if (qtd > 0) temQuantidade = true;
+      subtotalProduto += (qtd * val);
+    });
+
+    subSpan.innerText = formatarMoeda(subtotalProduto);
+    row.classList.toggle('item-preenchido', temQuantidade);
+
+    let totalGeral = 0;
+    dadosProdutos.forEach((p, idx) => {
+      const r = document.getElementById(`row-${idx}`);
+      if (!r) return;
+      r.querySelectorAll('.linha-venda').forEach(linha => {
+        const q = parseFloat(linha.querySelector('.input-qtd').value) || 0;
+        const v = parseFloat(linha.querySelector('.input-val').value) || 0;
+        totalGeral += (q * v);
+      });
+    });
+
+    document.getElementById('valorTotalGeral').innerText = formatarMoeda(totalGeral);
+  }
+
+  function filtrarProdutos() {
+    const termo = document.getElementById('inputBusca').value.toLowerCase();
+    const rows = document.getElementsByClassName('item-row');
+    Array.from(rows).forEach(row => {
+      const texto = row.innerText.toLowerCase();
+      row.style.display = texto.includes(termo) ? "flex" : "none";
+    });
+  }
+
+  function limparBusca() {
+    const input = document.getElementById('inputBusca');
+    input.value = "";
+    filtrarProdutos();
+    input.focus();
+  }
+
+  async function carregarDados() {
+    try {
+      const response = await fetch(SCRIPT_URL + "?get=produtos");
+      const data = await response.json();
+
+      if (data.erro) {
+        document.getElementById('listaProdutos').innerText = "Erro no Apps Script: " + data.mensagem;
+        return;
+      }
+
+      const selectVendedor = document.getElementById('selectVendedor');
+      selectVendedor.innerHTML = '<option value="">👤 Vendedor...</option>';
+      (data.conferentes || []).forEach(nome => {
+        let opt = document.createElement('option');
+        opt.value = nome; opt.text = nome; selectVendedor.appendChild(opt);
+      });
+
+      preencherSelectClientes(data.clientes || []);
+
+      dadosProdutos = data.produtos || [];
+      const lista = document.getElementById('listaProdutos');
+      lista.innerHTML = '';
+      dadosProdutos.forEach((p, index) => {
+        const precoInicial = p.preco ? p.preco : "";
+        lista.innerHTML += `
+          <div class="item-row" id="row-${index}">
+            <div class="item-header">
+              <div><b>${p.codigo}</b> - <small style="font-size:13px;">${p.nome}</small></div>
+              <div class="item-header-right">
+                <span class="item-subtotal" id="sub-${index}">R$ 0,00</span>
+                <button type="button" class="btn-add-linha" onclick="adicionarLinhaProduto(${index})">+ Linha</button>
+              </div>
+            </div>
+            <div class="linhas-container" id="linhas-${index}">
+              ${criarHtmlLinha(index, precoInicial, false)}
+            </div>
+          </div>`;
+      });
+    } catch (e) { 
+      document.getElementById('listaProdutos').innerText = "Erro ao carregar produtos."; 
+    }
+  }
+
+  function abrirRevisao() {
+    const vendedor = document.getElementById('selectVendedor').value;
+    const cliente = document.getElementById('selectCliente').value;
+    const obs = document.getElementById('obsGeral').value.trim();
+
+    if (!cliente) return alert("Selecione ou cadastre o Cliente!");
+    if (!vendedor) return alert("Selecione o Vendedor!");
+
+    const dataHoraFinal = obterDataHoraFormatada();
+
+    let msg = `*PEDIDO DE ESKINÃO*\n`;
+    msg += `🏢 *ESKINÃO*\n`;
+    msg += `📅 Data/Hora: ${dataHoraFinal}\n`;
+    msg += `🏪 Cliente: *${cliente}*\n`;
+    msg += `👤 Vendedor: ${vendedor}\n`;
+    msg += `----------------------------\n\n`;
+
+    let temDados = false;
+    let totalPedido = 0;
+    const itensEstruturados = [];
+    const linhasResumoPlanilha = [];
+
+    dadosProdutos.forEach((p, index) => {
+      const row = document.getElementById(`row-${index}`);
+      if (!row) return;
+      const linhas = row.querySelectorAll('.linha-venda');
+      const linhasPreenchidas = [];
+
+      linhas.forEach(linha => {
+        const qtd = parseFloat(linha.querySelector('.input-qtd').value) || 0;
+        const unid = linha.querySelector('.select-unid').value;
+        const val = parseFloat(linha.querySelector('.input-val').value) || 0;
+
+        if (qtd > 0) {
+          temDados = true;
+          const subtotal = qtd * val;
+          totalPedido += subtotal;
+          linhasPreenchidas.push(`   ${qtd} ${unid} x ${formatarMoeda(val)} = *${formatarMoeda(subtotal)}*`);
+          linhasResumoPlanilha.push(`${p.nome} (${qtd} ${unid} x ${formatarMoeda(val)} = ${formatarMoeda(subtotal)})`);
+          itensEstruturados.push({
+            codigo: p.codigo,
+            nome: p.nome,
+            qtd: qtd,
+            unid: unid,
+            valorUnit: val,
+            subtotal: subtotal
+          });
+        }
+      });
+
+      if (linhasPreenchidas.length > 0) {
+        msg += `🛒 *${p.nome}*\n`;
+        msg += linhasPreenchidas.join('\n') + `\n\n`;
+      }
+    });
+
+    if (!temDados) return alert("Adicione quantidade em ao menos um produto!");
+
+    msg += `----------------------------\n`;
+    msg += `💰 *TOTAL DO PEDIDO: ${formatarMoeda(totalPedido)}*\n`;
+
+    if (obs) msg += `\n📝 *Obs:* ${obs}\n`;
+
+    pedidoAtualPayload = {
+      dataHora: dataHoraFinal,
+      cliente: cliente,
+      vendedor: vendedor,
+      itensJson: JSON.stringify(itensEstruturados),
+      resumoTexto: linhasResumoPlanilha.join(" | "),
+      totalPedido: totalPedido,
+      observacoes: obs
+    };
+
+    mensagemFinal = msg;
+    document.getElementById('corpoRevisao').innerText = msg;
+    document.getElementById('modalRevisao').style.display = 'block';
+  }
+
+  function fecharRevisao() { document.getElementById('modalRevisao').style.display = 'none'; }
+
+  function limparFormulario() {
+    dadosProdutos.forEach((p, index) => {
+      const row = document.getElementById(`row-${index}`);
+      const container = document.getElementById(`linhas-${index}`);
+      const sub = document.getElementById(`sub-${index}`);
+      const precoInicial = p.preco ? p.preco : "";
+
+      if (container) {
+        container.innerHTML = criarHtmlLinha(index, precoInicial, false);
+      }
+      if (sub) sub.innerText = "R$ 0,00";
+
+      if (row) {
+        row.classList.remove('item-preenchido');
+        row.style.display = "flex";
+      }
+    });
+
+    definirDataHoraAtual();
+    document.getElementById('valorTotalGeral').innerText = "R$ 0,00";
+    document.getElementById('obsGeral').value = "";
+    document.getElementById('inputBusca').value = "";
+    document.getElementById('selectCliente').value = "";
+    document.getElementById('selectVendedor').value = "";
+    pedidoAtualPayload = null;
+    
+    document.querySelector('.scrollable-content').scrollTop = 0;
+  }
+
+  async function confirmarEEnviar() {
+    const btn = document.getElementById('btnConfirmarEnvio');
+    const textoOriginal = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = "Salvando venda...";
+
+    if (pedidoAtualPayload) {
+      try {
+        const params = new URLSearchParams({
+          acao: "salvarVenda",
+          dataHora: pedidoAtualPayload.dataHora,
+          cliente: pedidoAtualPayload.cliente,
+          vendedor: pedidoAtualPayload.vendedor,
+          itensJson: pedidoAtualPayload.itensJson,
+          resumoTexto: pedidoAtualPayload.resumoTexto,
+          totalPedido: String(pedidoAtualPayload.totalPedido),
+          observacoes: pedidoAtualPayload.observacoes
+        });
+
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: params
+        });
+      } catch (e) {
+        console.error("Falha ao gravar venda na planilha:", e);
+      }
+    }
+
+    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(mensagemFinal)}`;
+    window.open(url, '_blank');
+    fecharRevisao();
+    btn.disabled = false;
+    btn.innerText = textoOriginal;
+    
+    setTimeout(() => {
+      limparFormulario();
+      window.scrollTo(0, 0); 
+    }, 800); 
+  }
+
+  carregarDados();
+</script>
+
+</body>
+</html>
