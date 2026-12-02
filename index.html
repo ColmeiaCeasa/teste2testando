@@ -279,7 +279,7 @@
 </div>
 
 <script>
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOuVhxkqOVivRFtBKlZcvxq6kqsmHzfMOYvcbIGZJRUDOCuG5G-MT8soIXpyQqWWVU/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbws0ZQpjhv90YHCRQuvRA8fMBT0-Wy-q179320ybggh1jfhNHCM7kp2U3MF-4OaxHMK/exec";
 
   let dadosProdutos = [];
   let listaClientes = [];
@@ -722,8 +722,11 @@
 
         await fetch(SCRIPT_URL, {
           method: "POST",
+          mode: "no-cors",
           body: params
         });
+
+        await new Promise(resolve => setTimeout(resolve, 700));
       } catch (e) {
         console.error("Falha ao gravar venda na planilha:", e);
       }
