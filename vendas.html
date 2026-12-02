@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consulta de Vendas - ESKINÃO</title>
+  <meta name="theme-color" content="#075E54">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/76VXSY7k/unnamed.png">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5; color: #333;
+      padding-bottom: 95px;
+    }
+
+    .topbar {
+      background: #075E54; color: white;
+      padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 50;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    }
+    .topbar h1 { margin: 0; font-size: 17px; }
+    .btn-voltar {
+      background: rgba(255,255,255,0.18); color: white;
+      text-decoration: none; padding: 6px 10px; border-radius: 6px;
+      font-size: 12px; font-weight: bold;
+    }
+
+    .container { max-width: 850px; margin: auto; padding: 12px; }
+
+    .filtros-card {
+      background: white; padding: 12px; border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 12px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .filtro-full { grid-column: 1 / -1; }
+    .filtros-card label { font-size: 11px; font-weight: bold; color: #666; display: block; margin-bottom: 3px; }
+    .filtros-card input {
+      width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px;
+    }
+
+    .acoes-selecao {
+      display: flex; justify-content: space-between; align-items: center;
+      background: white; padding: 10px 12px; border-radius: 8px;
+      margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      font-size: 13px;
+    }
+    .check-all-label {
+      display: flex; align-items: center; gap: 8px; font-weight: bold; cursor: pointer; color: #075E54;
+    }
+    .check-all-label input { width: 18px; height: 18px; accent-color: #075E54; }
+
+    .btn-recarregar {
+      background: #eef6ff; color: #0b57d0; border: 1px solid #b6d4fe;
+      padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;
+    }
+
+    .venda-card {
+      background: white; border-radius: 8px; padding: 12px;
+      margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      display: flex; gap: 12px; align-items: flex-start;
+      border: 2px solid transparent; transition: 0.15s;
+    }
+    .venda-card.selecionada {
+      background: #f0fdf4; border-color: #25D366;
+    }
+    .venda-card input[type="checkbox"] {
+      width: 20px; height: 20px; margin-top: 3px; accent-color: #075E54; cursor: pointer; flex-shrink: 0;
+    }
+
+    .venda-info { flex: 1; }
+    .venda-topo {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .venda-cliente { font-size: 15px; font-weight: bold; color: #111; }
+    .venda-valor { font-size: 15px; font-weight: bold; color: #075E54; }
+    .venda-meta { font-size: 12px; color: #666; margin-top: 3px; }
+    .venda-itens-lista {
+      margin-top: 8px; padding-top: 6px; border-top: 1px dashed #e0e0e0;
+      font-size: 12px; color: #444; line-height: 1.45;
+    }
+    .venda-obs {
+      margin-top: 4px; font-size: 12px; color: #795548; font-style: italic;
+    }
+
+    .footer-relatorio {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: white; border-top: 1px solid #ddd;
+      padding: 10px 15px; z-index: 60;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
+    }
+    .footer-inner {
+      max-width: 850px; margin: auto;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .resumo-selecao { font-size: 13px; }
+    .resumo-selecao strong { display: block; font-size: 17px; color: #075E54; }
+
+    .btn-pdf {
+      background: #075E54; color: white; border: none;
+      padding: 12px 16px; border-radius: 8px;
+      font-size: 14px; font-weight: bold; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-pdf:disabled { background: #aaa; cursor: not-allowed; }
+
+    /* Área exclusiva para impressão / PDF */
+    #areaImpressao { display: none; }
+
+    @media print {
+      body { background: white; padding: 0; }
+      .topbar, .container, .footer-relatorio { display: none !important; }
+      #areaImpressao {
+        display: block !important;
+        padding: 10px;
+        color: #000;
+      }
+      .pdf-header {
+        display: flex; justify-content: space-between; align-items: center;
+        border-bottom: 2px solid #075E54; padding-bottom: 10px; margin-bottom: 15px;
+      }
+      .pdf-header img { max-height: 55px; }
+      .pdf-header-info { text-align: right; font-size: 12px; }
+      .pdf-pedido-bloco {
+        border: 1px solid #ccc; border-radius: 6px;
+        padding: 10px; margin-bottom: 12px;
+        page-break-inside: avoid;
+      }
+      .pdf-pedido-cab {
+        display: flex; justify-content: space-between;
+        font-weight: bold; font-size: 13px;
+        border-bottom: 1px solid #ddd; padding-bottom: 5px; margin-bottom: 6px;
+      }
+      .pdf-tabela {
+        width: 100%; border-collapse: collapse; font-size: 12px;
+      }
+      .pdf-tabela th, .pdf-tabela td {
+        border-bottom: 1px solid #eee; padding: 4px 6px; text-align: left;
+      }
+      .pdf-tabela th { background: #f5f5f5; }
+      .pdf-tabela td.num, .pdf-tabela th.num { text-align: right; }
+      .pdf-total-geral {
+        margin-top: 16px; padding: 12px;
+        background: #f0fdf4; border: 1px solid #075E54;
+        text-align: right; font-size: 16px; font-weight: bold;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📊 Vendas Registradas - ESKINÃO</h1>
+  <a href="index.html" class="btn-voltar">← Novo Pedido</a>
+</div>
+
+<div class="container">
+  <div class="filtros-card">
+    <div class="filtro-full">
+      <label>Buscar Cliente, Vendedor ou Produto</label>
+      <input type="text" id="filtroTexto" placeholder="Digite para filtrar..." oninput="aplicarFiltros()">
+    </div>
+    <div>
+      <label>Data Inicial</label>
+      <input type="date" id="filtroDataIni" onchange="aplicarFiltros()">
+    </div>
+    <div>
+      <label>Data Final</label>
+      <input type="date" id="filtroDataFim" onchange="aplicarFiltros()">
+    </div>
+  </div>
+
+  <div class="acoes-selecao">
+    <label class="check-all-label">
+      <input type="checkbox" id="checkSelecionarTodas" onchange="alternarSelecionarTodas(this.checked)">
+      Selecionar Todas
+    </label>
+    <button type="button" class="btn-recarregar" onclick="carregarVendas()">↻ Atualizar</button>
+  </div>
+
+  <div id="listaVendas">
+    <p style="text-align:center; color:#666;">Carregando vendas da planilha...</p>
+  </div>
+</div>
+
+<div class="footer-relatorio">
+  <div class="footer-inner">
+    <div class="resumo-selecao">
+      <span id="qtdSelecionadas">0 vendas selecionadas</span>
+      <strong id="totalSelecionadas">R$ 0,00</strong>
+    </div>
+    <button type="button" class="btn-pdf" id="btnGerarPdf" onclick="gerarRelatorioPDF()" disabled>
+      📄 Gerar Relatório PDF
+    </button>
+  </div>
+</div>
+
+<div id="areaImpressao"></div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxUoNVaxlkcwQiDvrEsIdvgEVmJz7N3OdYaCE6jtBseMAAX9w4RPp5DdoIjR6ZhormM/exec";
+
+  let todasVendas = [];
+  let vendasFiltradas = [];
+  let idsSelecionados = new Set();
+
+  function formatarMoeda(valor) {
+    return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function parseDataBRParaISO(dataHoraStr) {
+    // Espera formato "DD/MM/AAAA HH:MM" -> retorna "AAAA-MM-DD"
+    if (!dataHoraStr) return "";
+    const parteData = dataHoraStr.split(" ")[0];
+    const partes = parteData.split("/");
+    if (partes.length !== 3) return "";
+    return `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
+  }
+
+  function parseItens(itensJson) {
+    try {
+      const arr = JSON.parse(itensJson);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async function carregarVendas() {
+    const lista = document.getElementById('listaVendas');
+    lista.innerHTML = '<p style="text-align:center; color:#666;">Carregando vendas...</p>';
+
+    try {
+      const resp = await fetch(SCRIPT_URL + "?get=vendas");
+      const data = await resp.json();
+
+      if (data.erro) {
+        lista.innerHTML = `<p style="text-align:center; color:#c62828;">Erro: ${data.mensagem}</p>`;
+        return;
+      }
+
+      todasVendas = data.vendas || [];
+      aplicarFiltros();
+    } catch (e) {
+      lista.innerHTML = '<p style="text-align:center; color:#c62828;">Erro ao carregar vendas da planilha.</p>';
+    }
+  }
+
+  function aplicarFiltros() {
+    const termo = document.getElementById('filtroTexto').value.toLowerCase().trim();
+    const dataIni = document.getElementById('filtroDataIni').value;
+    const dataFim = document.getElementById('filtroDataFim').value;
+
+    vendasFiltradas = todasVendas.filter(v => {
+      const textoBusca = `${v.idPedido} ${v.cliente} ${v.vendedor} ${v.resumoTexto} ${v.observacoes}`.toLowerCase();
+      if (termo && !textoBusca.includes(termo)) return false;
+
+      const dataVendaISO = parseDataBRParaISO(v.dataHora);
+      if (dataIni && dataVendaISO && dataVendaISO < dataIni) return false;
+      if (dataFim && dataVendaISO && dataVendaISO > dataFim) return false;
+
+      return true;
+    });
+
+    renderizarVendas();
+    atualizarResumoRodape();
+  }
+
+  function renderizarVendas() {
+    const lista = document.getElementById('listaVendas');
+    if (vendasFiltradas.length === 0) {
+      lista.innerHTML = '<p style="text-align:center; color:#666;">Nenhuma venda encontrada.</p>';
+      document.getElementById('checkSelecionarTodas').checked = false;
+      return;
+    }
+
+    lista.innerHTML = vendasFiltradas.map(v => {
+      const marcada = idsSelecionados.has(v.idPedido);
+      const itens = parseItens(v.itensJson);
+      const htmlItens = itens.length > 0
+        ? itens.map(it => `• <b>${it.nome}</b>: ${it.qtd} ${it.unid} x ${formatarMoeda(it.valorUnit)} = <b>${formatarMoeda(it.subtotal)}</b>`).join('<br>')
+        : (v.resumoTexto || '');
+
+      return `
+        <div class="venda-card ${marcada ? 'selecionada' : ''}" id="card-${v.idPedido}">
+          <input type="checkbox" ${marcada ? 'checked' : ''} onchange="alternarVenda('${v.idPedido}', this.checked)">
+          <div class="venda-info">
+            <div class="venda-topo">
+              <span class="venda-cliente">🏪 ${v.cliente}</span>
+              <span class="venda-valor">${formatarMoeda(v.totalPedido)}</span>
+            </div>
+            <div class="venda-meta">
+              📅 ${v.dataHora} &nbsp;|&nbsp; 👤 ${v.vendedor} &nbsp;|&nbsp; <small>${v.idPedido}</small>
+            </div>
+            <div class="venda-itens-lista">${htmlItens}</div>
+            ${v.observacoes ? `<div class="venda-obs">📝 Obs: ${v.observacoes}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const todasMarcadas = vendasFiltradas.length > 0 && vendasFiltradas.every(v => idsSelecionados.has(v.idPedido));
+    document.getElementById('checkSelecionarTodas').checked = todasMarcadas;
+  }
+
+  function alternarVenda(idPedido, marcada) {
+    if (marcada) {
+      idsSelecionados.add(idPedido);
+    } else {
+      idsSelecionados.delete(idPedido);
+    }
+    const card = document.getElementById(`card-${idPedido}`);
+    if (card) card.classList.toggle('selecionada', marcada);
+
+    const todasMarcadas = vendasFiltradas.length > 0 && vendasFiltradas.every(v => idsSelecionados.has(v.idPedido));
+    document.getElementById('checkSelecionarTodas').checked = todasMarcadas;
+    atualizarResumoRodape();
+  }
+
+  function alternarSelecionarTodas(marcar) {
+    vendasFiltradas.forEach(v => {
+      if (marcar) idsSelecionados.add(v.idPedido);
+      else idsSelecionados.delete(v.idPedido);
+    });
+    renderizarVendas();
+    atualizarResumoRodape();
+  }
+
+  function atualizarResumoRodape() {
+    const selecionadas = todasVendas.filter(v => idsSelecionados.has(v.idPedido));
+    const soma = selecionadas.reduce((acc, v) => acc + (Number(v.totalPedido) || 0), 0);
+
+    document.getElementById('qtdSelecionadas').innerText =
+      selecionadas.length === 1 ? "1 venda selecionada" : `${selecionadas.length} vendas selecionadas`;
+    document.getElementById('totalSelecionadas').innerText = formatarMoeda(soma);
+    document.getElementById('btnGerarPdf').disabled = selecionadas.length === 0;
+  }
+
+  function gerarRelatorioPDF() {
+    const selecionadas = todasVendas.filter(v => idsSelecionados.has(v.idPedido));
+    if (selecionadas.length === 0) return alert("Selecione pelo menos uma venda!");
+
+    const agora = new Date().toLocaleDateString('pt-BR') + " " +
+                  new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+    let totalGeral = 0;
+
+    const blocosHtml = selecionadas.map(v => {
+      totalGeral += Number(v.totalPedido) || 0;
+      const itens = parseItens(v.itensJson);
+
+      const linhasTabela = itens.length > 0
+        ? itens.map(it => `
+            <tr>
+              <td>${it.codigo || '-'}</td>
+              <td>${it.nome}</td>
+              <td class="num">${it.qtd} ${it.unid}</td>
+              <td class="num">${formatarMoeda(it.valorUnit)}</td>
+              <td class="num"><b>${formatarMoeda(it.subtotal)}</b></td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="5">${v.resumoTexto}</td></tr>`;
+
+      return `
+        <div class="pdf-pedido-bloco">
+          <div class="pdf-pedido-cab">
+            <span>🏪 ${v.cliente} (${v.idPedido})</span>
+            <span>📅 ${v.dataHora} | 👤 ${v.vendedor}</span>
+          </div>
+          <table class="pdf-tabela">
+            <thead>
+              <tr>
+                <th>Cód</th>
+                <th>Produto</th>
+                <th class="num">Qtd</th>
+                <th class="num">Valor Unit.</th>
+                <th class="num">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${linhasTabela}
+            </tbody>
+          </table>
+          ${v.observacoes ? `<div style="font-size:11px; margin-top:5px;"><b>Obs:</b> ${v.observacoes}</div>` : ''}
+          <div style="text-align:right; font-weight:bold; font-size:13px; margin-top:6px;">
+            Total do Pedido: ${formatarMoeda(v.totalPedido)}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('areaImpressao').innerHTML = `
+      <div class="pdf-header">
+        <div>
+          <img src="https://i.postimg.cc/76VXSY7k/unnamed.png" alt="ESKINÃO">
+          <h2 style="margin:4px 0 0 0; color:#075E54; font-size:18px;">Relatório de Vendas - ESKINÃO</h2>
+        </div>
+        <div class="pdf-header-info">
+          <div><b>Emitido em:</b> ${agora}</div>
+          <div><b>Pedidos selecionados:</b> ${selecionadas.length}</div>
+        </div>
+      </div>
+      ${blocosHtml}
+      <div class="pdf-total-geral">
+        TOTAL GERAL DAS VENDAS SELECIONADAS: ${formatarMoeda(totalGeral)}
+      </div>
+    `;
+
+    window.print();
+  }
+
+  carregarVendas();
+</script>
+
+</body>
+</html>
